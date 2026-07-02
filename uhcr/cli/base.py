@@ -16,7 +16,7 @@ except ImportError:
         tomli = None
 
 # Version information
-UHCR_VERSION = "v5.0.0"
+UHCR_VERSION = "v5.3.0"
 
 
 def _load_config(config_path: Optional[str] = None) -> Dict[str, Any]:
