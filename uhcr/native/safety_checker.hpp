@@ -177,10 +177,10 @@ private:
     static constexpr size_t STACK_GUARD_SIZE = 16384; // 16KB guard zone
     
     size_t current_depth;
-    const void* stack_start;
+    const void* stack_base;  // Changed: marks the base of the current execution context
     
 public:
-    StackChecker() : current_depth(0), stack_start(nullptr) {}
+    StackChecker() : current_depth(0), stack_base(nullptr) {}
     
     SafetyCheckResult check_recursion_depth(size_t depth) {
         if (depth > MAX_RECURSION_DEPTH) {
@@ -191,27 +191,46 @@ public:
         return SafetyCheckResult();
     }
     
+    // Initialize stack base at the start of an execution context
+    void initialize_stack_base() {
+        char stack_var;
+        if (stack_base == nullptr) {
+            stack_base = &stack_var;
+        }
+    }
+    
     SafetyCheckResult check_stack_space() {
-        // Check remaining stack space (platform-specific implementation needed)
-        // This is a simplified version
+        // Get current stack position
         char stack_var;
         const void* current_stack = &stack_var;
         
-        if (stack_start == nullptr) {
-            stack_start = current_stack;
+        // If stack_base hasn't been set, initialize it
+        if (stack_base == nullptr) {
+            stack_base = current_stack;
             return SafetyCheckResult();
         }
         
-        ptrdiff_t stack_used = static_cast<const char*>(stack_start) - 
-                               static_cast<const char*>(current_stack);
+        // Calculate stack usage from the base (not from previous position)
+        ptrdiff_t stack_used = std::abs(
+            static_cast<const char*>(stack_base) - 
+            static_cast<const char*>(current_stack)
+        );
         
         // Typical stack size is 1-8MB, warn if we've used too much
-        if (std::abs(stack_used) > 7 * 1024 * 1024) {
+        // Using 7MB as the threshold (conservative safety margin)
+        if (stack_used > 7 * 1024 * 1024) {
             return SafetyCheckResult(ViolationType::STACK_OVERFLOW,
-                                    "Stack space nearly exhausted");
+                                    "Stack space nearly exhausted: " +
+                                    std::to_string(stack_used / (1024 * 1024)) + "MB used");
         }
         
         return SafetyCheckResult();
+    }
+    
+    // Reset stack checker for a new execution context
+    void reset() {
+        current_depth = 0;
+        stack_base = nullptr;
     }
 };
 
