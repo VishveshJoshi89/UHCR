@@ -19,7 +19,7 @@ _vectorized_cache: Dict[tuple, Callable] = {}
 def compile_vectorized_add(size: int) -> Callable:
     """Compile highly optimized vectorized addition using AVX2.
     
-    Processes 8 floats at a time with AVX2 SIMD instructions.
+    Processes 8 floats at a time with AVX2 SIMD instructions using proper loops.
     """
     cache_key = ('vec_add', size)
     
@@ -30,47 +30,50 @@ def compile_vectorized_add(size: int) -> Callable:
     builder = IRBuilder()
     builder.new_module()
     
-    # Function signature: void vec_add(float* a, float* b, float* out, int n)
-    func = builder.new_function("vec_add", [Type.PTR, Type.PTR, Type.PTR, Type.I32], Type.VOID)
+    # Function signature: void vec_add(float* a, float* b, float* out, int n, int* idx_ptr)
+    func = builder.new_function("vec_add", [Type.PTR, Type.PTR, Type.PTR, Type.I32, Type.PTR], Type.VOID)
+    
     entry = func.create_block("entry")
-    vector_loop = func.create_block("vector_loop")
-    scalar_loop = func.create_block("scalar_loop")
-    done = func.create_block("done")
+    loop_cond = func.create_block("loop_cond")
+    loop_body = func.create_block("loop_body")
+    exit_blk = func.create_block("exit")
     
+    # entry: initialize index to 0
     builder.set_block(entry)
+    builder.store(0, func.arguments[4], 0)
+    builder.jmp(loop_cond)
     
-    # Process in chunks of 32 elements (4 AVX2 vectors) for better pipelining
-    chunk_size = 32
-    num_chunks = size // chunk_size
+    # loop_cond: check if idx < n
+    builder.set_block(loop_cond)
+    idx = builder.load(func.arguments[4], 0, Type.I32)
+    cond = builder.cmp("lt", idx, func.arguments[3])
+    builder.br(cond, loop_body, exit_blk)
     
-    # Vector processing loop (8 floats at a time)
-    builder.set_block(vector_loop)
-    for chunk in range(num_chunks):
-        base_idx = chunk * chunk_size
-        # Unroll 4 AVX2 operations per chunk
-        for vec_offset in range(0, chunk_size, 8):
-            idx = base_idx + vec_offset
-            if idx + 8 <= size:
-                # Load 8 floats from a and b
-                va = builder.vload(func.arguments[0], idx, Type.V8F32)
-                vb = builder.vload(func.arguments[1], idx, Type.V8F32)
-                # Add vectors
-                vc = builder.vadd(va, vb)
-                # Store result
-                builder.vstore(vc, func.arguments[2], idx)
+    # loop_body: AVX2 vector add (8 floats at a time)
+    builder.set_block(loop_body)
+    use_avx2 = rt.get_profile().cpu.has_avx2
+    step = 8 if use_avx2 else 1
     
-    # Handle remaining elements (scalar)
-    builder.set_block(scalar_loop)
-    remaining_start = num_chunks * chunk_size
-    for i in range(remaining_start, size):
-        a_val = builder.load(func.arguments[0], i, Type.F32)
-        b_val = builder.load(func.arguments[1], i, Type.F32)
+    if use_avx2:
+        # Load 8 floats, add, store
+        va = builder.vload(func.arguments[0], idx, Type.V8F32)
+        vb = builder.vload(func.arguments[1], idx, Type.V8F32)
+        vc = builder.vadd(va, vb)
+        builder.vstore(vc, func.arguments[2], idx)
+    else:
+        # Scalar fallback
+        a_val = builder.load(func.arguments[0], idx, Type.F32)
+        b_val = builder.load(func.arguments[1], idx, Type.F32)
         c_val = builder.add(a_val, b_val)
-        builder.store(c_val, func.arguments[2], i)
+        builder.store(c_val, func.arguments[2], idx)
     
-    builder.jmp(done)
+    # Increment index by step
+    idx_next = builder.add(idx, step)
+    builder.store(idx_next, func.arguments[4], 0)
+    builder.jmp(loop_cond)
     
-    builder.set_block(done)
+    # exit: return
+    builder.set_block(exit_blk)
     builder.ret()
     
     compiled = rt.compile(func)
@@ -89,32 +92,48 @@ def compile_vectorized_multiply(size: int) -> Callable:
     builder = IRBuilder()
     builder.new_module()
     
-    func = builder.new_function("vec_mul", [Type.PTR, Type.PTR, Type.PTR, Type.I32], Type.VOID)
+    # Function signature: void vec_mul(float* a, float* b, float* out, int n, int* idx_ptr)
+    func = builder.new_function("vec_mul", [Type.PTR, Type.PTR, Type.PTR, Type.I32, Type.PTR], Type.VOID)
+    
     entry = func.create_block("entry")
+    loop_cond = func.create_block("loop_cond")
+    loop_body = func.create_block("loop_body")
+    exit_blk = func.create_block("exit")
+    
+    # entry: initialize index to 0
     builder.set_block(entry)
+    builder.store(0, func.arguments[4], 0)
+    builder.jmp(loop_cond)
     
-    # Process in chunks of 32 for pipelining
-    chunk_size = 32
-    num_chunks = size // chunk_size
+    # loop_cond: check if idx < n
+    builder.set_block(loop_cond)
+    idx = builder.load(func.arguments[4], 0, Type.I32)
+    cond = builder.cmp("lt", idx, func.arguments[3])
+    builder.br(cond, loop_body, exit_blk)
     
-    for chunk in range(num_chunks):
-        base_idx = chunk * chunk_size
-        for vec_offset in range(0, chunk_size, 8):
-            idx = base_idx + vec_offset
-            if idx + 8 <= size:
-                va = builder.vload(func.arguments[0], idx, Type.V8F32)
-                vb = builder.vload(func.arguments[1], idx, Type.V8F32)
-                vc = builder.vmul(va, vb)
-                builder.vstore(vc, func.arguments[2], idx)
+    # loop_body: AVX2 vector multiply (8 floats at a time)
+    builder.set_block(loop_body)
+    use_avx2 = rt.get_profile().cpu.has_avx2
+    step = 8 if use_avx2 else 1
     
-    # Scalar remainder
-    remaining_start = num_chunks * chunk_size
-    for i in range(remaining_start, size):
-        a_val = builder.load(func.arguments[0], i, Type.F32)
-        b_val = builder.load(func.arguments[1], i, Type.F32)
+    if use_avx2:
+        va = builder.vload(func.arguments[0], idx, Type.V8F32)
+        vb = builder.vload(func.arguments[1], idx, Type.V8F32)
+        vc = builder.vmul(va, vb)
+        builder.vstore(vc, func.arguments[2], idx)
+    else:
+        a_val = builder.load(func.arguments[0], idx, Type.F32)
+        b_val = builder.load(func.arguments[1], idx, Type.F32)
         c_val = builder.mul(a_val, b_val)
-        builder.store(c_val, func.arguments[2], i)
+        builder.store(c_val, func.arguments[2], idx)
     
+    # Increment index by step
+    idx_next = builder.add(idx, step)
+    builder.store(idx_next, func.arguments[4], 0)
+    builder.jmp(loop_cond)
+    
+    # exit: return
+    builder.set_block(exit_blk)
     builder.ret()
     
     compiled = rt.compile(func)

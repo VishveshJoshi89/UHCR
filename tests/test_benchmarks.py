@@ -733,7 +733,7 @@ def generate_markdown_report(results: Dict[str, Any], output_file: str = "benchm
 
 if __name__ == "__main__":
     # Run benchmarks with reduced iterations for faster execution
-    results = run_all_benchmarks(n=1e0_000)  # Reduced from 1M to 20K for faster execution
+    results = run_all_benchmarks(n=100_000)  # Reduced from 1M to 100K for faster execution
     
     # Print results to console
     print_results(results)

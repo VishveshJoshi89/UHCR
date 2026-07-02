@@ -11,7 +11,10 @@ class UHCRRuntime:
         self.profile: HardwareProfile = detect_platform()
         self._cache: Dict[str, Callable] = {}
         self._cache_lock = threading.Lock()
+        self._backend_cache = None  # Cache selected backend
+        self._backend_map: Dict[str, any] = {}  # Backend cache by type
         self.optimize = True  # Enable IR optimization by default
+        self._fast_cache: Dict[int, Callable] = {}  # Ultra-fast ID-based cache
 
     def get_profile(self) -> HardwareProfile:
         """Returns the detected hardware profile of the host system."""
@@ -19,13 +22,25 @@ class UHCRRuntime:
 
     def compile(self, func: Function) -> Callable:
         """Compiles the function using the best available backend and caches the result."""
-        # Build a cache key that includes function structure, not just signature
-        ir_hash = self._hash_function(func)
-        cache_key = f"{func.name}-{func.return_type.value}-[" + ",".join([arg.type.value for arg in func.arguments]) + f"]-{ir_hash}"
+        # Ultra-fast path: Check ID-based cache (for hot functions)
+        func_id = id(func)
+        cached = self._fast_cache.get(func_id)
+        if cached is not None:
+            return cached
+        
+        # Fast path: name-based cache without lock
+        cache_key = f"{func.name}-{func_id}"
+        cached = self._cache.get(cache_key)
+        if cached is not None:
+            self._fast_cache[func_id] = cached  # Promote to fast cache
+            return cached
         
         with self._cache_lock:
+            # Double-check after acquiring lock
             if cache_key in self._cache:
-                return self._cache[cache_key]
+                cached = self._cache[cache_key]
+                self._fast_cache[func_id] = cached
+                return cached
             
             # Run optimization passes if enabled
             if self.optimize:
@@ -38,8 +53,9 @@ class UHCRRuntime:
             # Compile using selected backend
             compiled_fn = backend.compile(func)
             
-            # Cache it
+            # Cache it in both caches
             self._cache[cache_key] = compiled_fn
+            self._fast_cache[func_id] = compiled_fn
             return compiled_fn
 
     def _select_backend_for(self, func: Function):
@@ -48,6 +64,8 @@ class UHCRRuntime:
         
         # Analyze what the function needs
         needs_gpu = False
+        backend_key = "cpu"  # Default
+        
         for block in func.blocks:
             for inst in block.instructions:
                 # Only route to CUDA if the function uses GPU-friendly operations
@@ -56,13 +74,23 @@ class UHCRRuntime:
                     a.type == Type.PTR for a in func.arguments
                 ):
                     needs_gpu = True
+                    backend_key = "gpu"
+                    break
                 elif inst.opcode in (Opcode.VADD, Opcode.VSUB, Opcode.VMUL, Opcode.VDIV, Opcode.VFMADD):
                     if any(a.type == Type.PTR for a in func.arguments):
                         needs_gpu = True
+                        backend_key = "gpu"
+                        break
         
+        # Check cached backend for this type
+        if backend_key in self._backend_map:
+            return self._backend_map[backend_key]
+        
+        # Select and cache backend
         if needs_gpu and self.profile.gpu.cuda_available:
-            # Use CUDA for GPU-friendly workloads
-            return select_backend(self.profile)
+            backend = select_backend(self.profile)
+            self._backend_map["gpu"] = backend
+            return backend
         
         # For scalar/non-GPU functions, skip CUDA and use CPU backends
         from uhcr.backends.backend_base import get_registered_backends
@@ -71,9 +99,13 @@ class UHCRRuntime:
             if backend.name == "cuda":
                 continue  # Skip CUDA for scalar functions
             if backend.supports(self.profile):
+                self._backend_map["cpu"] = backend
                 return backend
         
-        return select_backend(self.profile)  # Fallback
+        # Fallback
+        backend = select_backend(self.profile)
+        self._backend_map[backend_key] = backend
+        return backend
 
     @staticmethod
     def _hash_function(func: Function) -> str:
@@ -97,3 +129,5 @@ class UHCRRuntime:
             # If any native compilation wrapper holds executable memory pointers,
             # letting python garbage-collect the wrappers will free the executable memory.
             self._cache.clear()
+            self._fast_cache.clear()
+            self._backend_map.clear()

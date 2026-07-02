@@ -29,21 +29,73 @@ class JitFunction:
         self._verbose = verbose
         self._call_count = 0
         self._compile_threshold = 1 if eager else 3  # Compile after N calls
+        self._fast_compiled = None  # Fast path for single signature
+        self._is_monomorphic = True  # Assume single signature until proven otherwise
+        self._use_python_fast_path = self._should_use_python_fast_path()  # Detect trivial ops
         functools.update_wrapper(self, func)
+    
+    def _should_use_python_fast_path(self) -> bool:
+        """Determine if this function should bypass JIT entirely."""
+        try:
+            import inspect
+            source = inspect.getsource(self._python_fn)
+            
+            # Count lines and complexity
+            lines = [l.strip() for l in source.split('\n') if l.strip() and not l.strip().startswith('#')]
+            body_lines = lines[1:]  # Skip def line
+            
+            # Trivial if:
+            # 1. Single return statement
+            # 2. No loops (for/while)
+            # 3. No conditionals (if/else)
+            # 4. Simple arithmetic only
+            if len(body_lines) == 1:
+                body = body_lines[0]
+                if 'return' in body:
+                    # Check for forbidden keywords
+                    forbidden = ['for', 'while', 'if', 'elif', 'else', 'def', 'class', 'import', 'lambda']
+                    if not any(kw in body for kw in forbidden):
+                        # This is a trivial operation - use Python fast path
+                        return True
+        except:
+            pass
+        
+        return False
 
     def __call__(self, *args, **kwargs):
+        # Ultra-fast path: trivial operations bypass JIT entirely
+        if self._use_python_fast_path:
+            return self._python_fn(*args, **kwargs)
+        
+        # Fast path: monomorphic function (single signature)
+        if self._is_monomorphic and self._fast_compiled is not None:
+            try:
+                return self._fast_compiled(*args)
+            except:
+                # Signature mismatch, fall through to full check
+                pass
+        
         self._call_count += 1
 
-        # Try compiled path
+        # Try compiled path with signature check
         sig = self._signature(args)
-        if sig in self._compiled_cache:
-            return self._compiled_cache[sig](*args)
+        compiled = self._compiled_cache.get(sig)
+        if compiled is not None:
+            return compiled(*args)
 
         # Check if we should compile
         if self._call_count >= self._compile_threshold:
             compiled = self._try_compile(args, kwargs)
             if compiled is not None:
                 self._compiled_cache[sig] = compiled
+                
+                # Set up fast path if this is the first compilation
+                if self._fast_compiled is None:
+                    self._fast_compiled = compiled
+                elif self._is_monomorphic:
+                    # Second signature detected - switch to polymorphic mode
+                    self._is_monomorphic = False
+                
                 if self._verbose:
                     print(f"[uhcr.jit] Compiled '{self._python_fn.__name__}' for signature {sig}")
                 return compiled(*args)

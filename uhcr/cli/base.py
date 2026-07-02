@@ -283,6 +283,27 @@ def _build_parser() -> argparse.ArgumentParser:
     build_parser.add_argument("--rebuild", action="store_true",
                              help="Force complete rebuild")
     
+    # Upgrade command
+    upgrade_parser = subparsers.add_parser(
+        "upgrade",
+        help="Upgrade UHCR to latest or specific version",
+        description="Upgrade UHCR installation to the latest version or a specific version"
+    )
+    upgrade_parser.add_argument("version", nargs="?", 
+                               help="Specific version to upgrade to (e.g., 'v5.1.0'). If omitted, upgrades to latest")
+    upgrade_parser.add_argument("--pre", action="store_true",
+                               help="Include pre-release versions")
+    upgrade_parser.add_argument("--force", "-f", action="store_true",
+                               help="Force reinstall even if already at target version")
+    upgrade_parser.add_argument("--no-deps", action="store_true",
+                               help="Don't upgrade dependencies")
+    upgrade_parser.add_argument("--dry-run", action="store_true",
+                               help="Show what would be upgraded without actually upgrading")
+    upgrade_parser.add_argument("--index-url", 
+                               help="Custom PyPI index URL")
+    upgrade_parser.add_argument("--from-source", action="store_true",
+                               help="Upgrade from source (GitHub) instead of PyPI")
+    
     # Safety command
     safety_parser = subparsers.add_parser(
         "safety",
@@ -1186,6 +1207,7 @@ def main() -> int:
         "plugin": _cmd_plugin,
         "test": _cmd_test,
         "build": _cmd_build,
+        "upgrade": _cmd_upgrade,
         "safety": _cmd_safety,
         "mcp_start": _cmd_mcp_start,
         "mcp_stop": _cmd_mcp_stop,
@@ -1207,3 +1229,119 @@ def main() -> int:
     
     print(f"Unknown command: {args.subcommand}", file=sys.stderr)
     return 1
+
+
+def _cmd_upgrade(args: argparse.Namespace) -> int:
+    """Handle upgrade command."""
+    import subprocess
+    import json
+    import urllib.request
+    import urllib.error
+    
+    print("UHCR Upgrade Utility")
+    print("=" * 60)
+    print(f"Current version: {UHCR_VERSION}\n")
+    
+    target_version = args.version
+    
+    try:
+        # Determine target version
+        if not target_version:
+            print("Checking for latest version...")
+            
+            if args.from_source:
+                # Get latest from GitHub
+                url = "https://api.github.com/repos/VishveshJoshi89/UHCR/releases/latest"
+                try:
+                    with urllib.request.urlopen(url, timeout=10) as response:
+                        data = json.loads(response.read().decode())
+                        target_version = data['tag_name']
+                        print(f"Latest GitHub release: {target_version}")
+                except urllib.error.URLError as e:
+                    print(f"Error fetching GitHub releases: {e}", file=sys.stderr)
+                    print("Falling back to PyPI...")
+                    args.from_source = False
+            
+            if not args.from_source:
+                # Get latest from PyPI
+                url = "https://pypi.org/pypi/uhcr/json"
+                try:
+                    with urllib.request.urlopen(url, timeout=10) as response:
+                        data = json.loads(response.read().decode())
+                        target_version = data['info']['version']
+                        print(f"Latest PyPI version: v{target_version}")
+                        target_version = f"v{target_version}" if not target_version.startswith('v') else target_version
+                except urllib.error.URLError as e:
+                    print(f"Error fetching PyPI versions: {e}", file=sys.stderr)
+                    return 1
+        
+        # Version comparison
+        current = UHCR_VERSION.lstrip('v')
+        target = target_version.lstrip('v')
+        
+        if current == target and not args.force:
+            print(f"\n✓ Already at version {UHCR_VERSION}")
+            print("  Use --force to reinstall")
+            return 0
+        
+        # Show upgrade plan
+        print(f"\n📦 Upgrade Plan:")
+        print(f"  From: {UHCR_VERSION}")
+        print(f"  To:   {target_version}")
+        
+        if args.from_source:
+            print(f"  Source: GitHub")
+        else:
+            print(f"  Source: PyPI")
+        
+        if args.dry_run:
+            print("\n(Dry run - no changes made)")
+            return 0
+        
+        # Construct pip command
+        pip_cmd = [sys.executable, "-m", "pip", "install", "--upgrade"]
+        
+        if args.force:
+            pip_cmd.append("--force-reinstall")
+        
+        if args.no_deps:
+            pip_cmd.append("--no-deps")
+        
+        if args.index_url:
+            pip_cmd.extend(["--index-url", args.index_url])
+        
+        if args.from_source:
+            # Install from GitHub
+            github_url = f"git+https://github.com/VishveshJoshi89/UHCR.git@{target_version}"
+            pip_cmd.append(github_url)
+        else:
+            # Install from PyPI
+            if target_version:
+                pip_cmd.append(f"uhcr=={target.lstrip('v')}")
+            else:
+                pip_cmd.append("uhcr")
+        
+        print(f"\n🔄 Upgrading...")
+        print(f"  Command: {' '.join(pip_cmd)}\n")
+        
+        # Execute upgrade
+        result = subprocess.run(pip_cmd, capture_output=False)
+        
+        if result.returncode == 0:
+            print(f"\n✓ Successfully upgraded to {target_version}")
+            print(f"\n💡 Verify installation:")
+            print(f"  uhcr --version")
+            print(f"  uhcr info")
+            return 0
+        else:
+            print(f"\n✗ Upgrade failed with exit code {result.returncode}", file=sys.stderr)
+            return result.returncode
+            
+    except KeyboardInterrupt:
+        print("\n\nUpgrade cancelled by user")
+        return 130
+    except Exception as e:
+        print(f"\nError during upgrade: {e}", file=sys.stderr)
+        import traceback
+        traceback.print_exc()
+        return 1
