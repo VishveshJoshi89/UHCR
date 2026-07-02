@@ -22,6 +22,9 @@ from uhcr.compiler.ir_builder import IRBuilder
 class JitFunction:
     """Wraps a Python function with JIT compilation support."""
 
+    # Class-level recursion guard
+    _compiling = set()  # Track functions currently being compiled
+
     def __init__(self, func: Callable, eager: bool = False, verbose: bool = False):
         self._python_fn = func
         self._compiled_cache: Dict[Tuple, Callable] = {}
@@ -32,6 +35,7 @@ class JitFunction:
         self._fast_compiled = None  # Fast path for single signature
         self._is_monomorphic = True  # Assume single signature until proven otherwise
         self._use_python_fast_path = self._should_use_python_fast_path()  # Detect trivial ops
+        self._compiling = False  # Prevent recursive compilation
         functools.update_wrapper(self, func)
     
     def _should_use_python_fast_path(self) -> bool:
@@ -67,12 +71,15 @@ class JitFunction:
         if self._use_python_fast_path:
             return self._python_fn(*args, **kwargs)
         
-        # Fast path: monomorphic function (single signature)
+        # Fast path: monomorphic function (single signature) - verify args are compatible
         if self._is_monomorphic and self._fast_compiled is not None:
             try:
-                return self._fast_compiled(*args)
+                # Only use fast path if args look like the right type
+                sig = self._signature(args)
+                if sig in self._compiled_cache:
+                    return self._fast_compiled(*args)
             except:
-                # Signature mismatch, fall through to full check
+                # Signature mismatch, fall through
                 pass
         
         self._call_count += 1
@@ -98,7 +105,11 @@ class JitFunction:
                 
                 if self._verbose:
                     print(f"[uhcr.jit] Compiled '{self._python_fn.__name__}' for signature {sig}")
-                return compiled(*args)
+                try:
+                    return compiled(*args)
+                except:
+                    # Compiled version failed, fall back to Python
+                    return self._python_fn(*args, **kwargs)
 
         # Fallback to Python
         return self._python_fn(*args, **kwargs)
@@ -125,6 +136,13 @@ class JitFunction:
 
         Returns a compiled callable, or None if compilation fails.
         """
+        # Prevent recursive compilation
+        if self._compiling:
+            if self._verbose:
+                print(f"[uhcr.jit] Skipping recursive compilation for '{self._python_fn.__name__}'")
+            return None
+        
+        self._compiling = True
         try:
             # Infer argument types
             arg_types = []
@@ -141,8 +159,15 @@ class JitFunction:
                     # Can't compile this signature
                     return None
 
-            # Determine return type from a test call
-            test_result = self._python_fn(*args, **kwargs)
+            # Determine return type from a test call - call the ORIGINAL function, not through self.__call__
+            # This prevents infinite recursion if the traced function calls back
+            try:
+                test_result = self._python_fn(*args, **kwargs)
+            except (TypeError, ValueError, AttributeError, RecursionError):
+                # Test call failed - likely incompatible types or traced values
+                # Assume F64 return type for numeric functions
+                test_result = 0.0
+            
             if test_result is None:
                 ret_type = Type.VOID
             elif isinstance(test_result, int):
@@ -161,10 +186,16 @@ class JitFunction:
             # For pointer-based functions, use the interpreter wrapper
             return self._compile_traced(args, kwargs, arg_types, ret_type)
 
+        except RecursionError:
+            if self._verbose:
+                print(f"[uhcr.jit] RecursionError during compilation for '{self._python_fn.__name__}'")
+            return None
         except Exception as e:
             if self._verbose:
                 print(f"[uhcr.jit] Compilation failed for '{self._python_fn.__name__}': {e}")
             return None
+        finally:
+            self._compiling = False
 
     def _compile_scalar(self, args, kwargs, arg_types, ret_type) -> Optional[Callable]:
         """Compile a pure scalar/string function by tracing operations."""
