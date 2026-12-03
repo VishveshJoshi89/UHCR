@@ -125,26 +125,62 @@ class Tensor:
         return f"Tensor(shape={self.shape}, dtype={self.dtype.value}, data=[{', '.join(preview)}])"
 
     # Tensor math dispatches
-    def matmul(self, other: 'Tensor') -> 'Tensor':
-        """Performs hardware-accelerated matrix multiplication with BLAS optimization."""
-        assert len(self.shape) == 2 and len(other.shape) == 2, "Matmul requires 2D matrices"
+    last_dispatch_info = None
+
+    def matmul(self, other: 'Tensor', backend: str = "auto") -> 'Tensor':
+        """Performs matrix multiplication with explicit backend selection and telemetry.
+
+        Args:
+            other: Right-hand 2D Tensor operand.
+            backend: One of 'auto', 'native', or 'blas'.
+        """
+        if len(self.shape) != 2 or len(other.shape) != 2:
+            raise ValueError("Matmul requires 2D matrices")
+        if self.dtype != other.dtype:
+            raise TypeError(f"Mixed dtype matmul is not supported: {self.dtype} vs {other.dtype}")
         M, K = self.shape
         K2, N = other.shape
-        assert K == K2, f"Matrix size mismatch: {K} != {K2}"
-        
-        # Use optimized BLAS for larger matrices
-        if M >= 32 and N >= 32:
+        if K != K2:
+            raise ValueError(f"Matrix size mismatch: {K} != {K2}")
+        if backend not in ("auto", "native", "blas"):
+            raise ValueError(f"Unsupported matmul backend: {backend!r}")
+
+        fallback_reason = None
+        if backend == "blas" or (backend == "auto" and M >= 32 and N >= 32):
             try:
-                return self._matmul_blas(other, M, K, N)
-            except:
-                pass  # Fall back to UHCR implementation
-        
-        # Create output tensor
+                result = self._matmul_blas(other, M, K, N)
+                info = {
+                    "op": "matmul",
+                    "shape": (M, K, N),
+                    "dtype": self.dtype.value,
+                    "requested_backend": backend,
+                    "selected_backend": "numpy_blas",
+                    "actual_provider": "numpy",
+                    "fallback_reason": None,
+                }
+                self._last_dispatch = info
+                Tensor.last_dispatch_info = info
+                return result
+            except ImportError as exc:
+                if backend == "blas":
+                    raise
+                fallback_reason = f"numpy_unavailable: {exc}"
+
+        # Create output tensor and dispatch to native UHCR ops pipeline
         out = Tensor([0.0] * (M * N), shape=(M, N), dtype=self.dtype)
-        
-        # Dispatch to ops pipeline
         from uhcr.api.ops import dispatch_matmul
         dispatch_matmul(self, other, out)
+        info = {
+            "op": "matmul",
+            "shape": (M, K, N),
+            "dtype": self.dtype.value,
+            "requested_backend": backend,
+            "selected_backend": "uhcr_native",
+            "actual_provider": "uhcr",
+            "fallback_reason": fallback_reason,
+        }
+        self._last_dispatch = info
+        Tensor.last_dispatch_info = info
         return out
     
     def _matmul_blas(self, other: 'Tensor', M: int, K: int, N: int) -> 'Tensor':

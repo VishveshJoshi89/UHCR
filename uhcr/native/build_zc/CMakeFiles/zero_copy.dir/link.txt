@@ -1,0 +1,1 @@
+/usr/bin/c++ -fPIC -O3 -DNDEBUG -shared -flto=auto -Wl,--dependency-file=CMakeFiles/zero_copy.dir/link.d  -o zero_copy.cpython-312-x86_64-linux-gnu.so "CMakeFiles/zero_copy.dir/home/vishvesh-joshi/projected/venv/lib/python3.14/site-packages/uhcr/native/zero_copy_binding.cpp.o"

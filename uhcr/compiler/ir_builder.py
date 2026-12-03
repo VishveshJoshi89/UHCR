@@ -77,7 +77,7 @@ class IRBuilder:
         voff = self._val(offset)
         return self._emit(Opcode.LOAD, type_, [vptr, voff])
 
-    def store(self, val: Value, ptr: Value, offset: Union[Value, int] = 0) -> Instruction:
+    def store(self, val: Union[Value, int, float], ptr: Value, offset: Union[Value, int] = 0) -> Instruction:
         vval = self._val(val)
         vptr = self._val(ptr)
         voff = self._val(offset)
@@ -89,7 +89,7 @@ class IRBuilder:
         voff = self._val(offset)
         return self._emit(Opcode.VLOAD, type_, [vptr, voff])
 
-    def vstore(self, val: Value, ptr: Value, offset: Union[Value, int] = 0) -> Instruction:
+    def vstore(self, val: Union[Value, int, float], ptr: Value, offset: Union[Value, int] = 0) -> Instruction:
         vval = self._val(val)
         vptr = self._val(ptr)
         voff = self._val(offset)
@@ -228,11 +228,14 @@ class IRBuilder:
         """
         from dataclasses import dataclass
         
+        if self.function is None:
+            raise RuntimeError("Must create a function before creating a loop")
+
         @dataclass
         class LoopContext:
             body: 'BasicBlock'
             exit: 'BasicBlock'
-            loop_var: 'Value'
+            loop_var: Optional['Value']
         
         # Create blocks
         loop_cond = self.function.create_block("loop_cond")

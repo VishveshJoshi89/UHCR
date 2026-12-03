@@ -1,0 +1,280 @@
+# ============================================================================
+# UHCR 6.0 — Git Ignore Configuration
+# ============================================================================
+# This file specifies intentionally untracked files that Git should ignore.
+
+# ============================================================================
+# Python Compiled Files
+# ============================================================================
+*.py[cod]
+*$py.class
+*.so
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# ============================================================================
+# C/C++ Compiled Files & Build Artifacts
+# ============================================================================
+*.o
+*.a
+*.obj
+*.exe
+*.dll
+*.dylib
+*.out
+*.app
+*.i*86
+*.x86_64
+*.hex
+
+# CMake build artifacts
+native/build/
+native/CMakeFiles/
+native/CMakeCache.txt
+native/cmake_install.cmake
+native/Makefile
+native/*.dir/
+native/compile_commands.json
+native/CTestTestfile.cmake
+native/_deps/
+
+# Compiled native libraries (built, not checked in)
+native/libuhcr_safety.so
+native/libuhcr_safety.dylib
+native/libuhcr_safety.dll
+native/*.so
+native/*.dylib
+native/*.dll
+
+# Object files
+native/*.o
+native/*.obj
+
+# ============================================================================
+# IDE & Editor Files
+# ============================================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.sublime-project
+*.sublime-workspace
+.project
+.cproject
+.settings/
+
+# PyCharm
+.idea/
+*.iml
+*.iws
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Vim
+[._]*.s[a-v][a-z]
+[._]*.sw[a-p]
+[._]s[a-v][a-z]
+[._]sw[a-p]
+
+# ============================================================================
+# Distribution & Packaging
+# ============================================================================
+dist/
+build/
+*.egg-info/
+*.egg
+*.whl
+*.tar.gz
+.eggs/
+pip-log.txt
+pip-delete-this-directory.txt
+.pypirc
+*.dist-info/
+
+# ============================================================================
+# Testing & Coverage
+# ============================================================================
+.pytest_cache/
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+*.cover
+.hypothesis/
+.pytype/
+junit.xml
+test-results/
+coverage.xml
+nosetests.xml
+
+# ============================================================================
+# Virtual Environments
+# ============================================================================
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.Python
+pyvenv.cfg
+
+# ============================================================================
+# Documentation Build Artifacts
+# ============================================================================
+docs/_build/
+docs/.doctrees/
+site/
+.mkdocs/
+
+# ============================================================================
+# Logs & Temporary Files
+# ============================================================================
+*.log
+*.tmp
+*.temp
+*.bak
+*.backup
+*.swp
+*.pid
+*.seed
+*.lock
+.cache/
+
+# ============================================================================
+# OS-Specific Files
+# ============================================================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# ============================================================================
+# CI/CD & GitHub
+# ============================================================================
+.github/workflows/*.log
+
+# ============================================================================
+# Security & Credentials
+# ============================================================================
+*.pem
+*.key
+*.cert
+*.crt
+.env
+.env.local
+.env.*.local
+secrets.yaml
+credentials.json
+
+# ============================================================================
+# Benchmarking & Profiling
+# ============================================================================
+*.prof
+*.lprof
+*.pstats
+benchmarks/results/*.json
+benchmarks/results/*.csv
+
+# ============================================================================
+# MCP Server Runtime
+# ============================================================================
+mcp-server.pid
+mcp-server.log
+
+# ============================================================================
+# Custom UHCR Artifacts
+# ============================================================================
+# Compiled IR cache
+*.uhcrc
+.uhcr_cache/
+
+# Plugin cache
+plugins/.cache/
+plugins/__pycache__/
+
+# Runtime generated files
+runtime/*.pid
+runtime/*.sock
+
+# Storage artifacts
+storage/*.db
+storage/*.sqlite
+storage/*.sqlite3
+storage/*.db-journal
+
+# Network cache
+network/.cache/
+
+# Test files (temporary development tests)
+test_*.py
+*_test_temp.py
+
+# ============================================================================
+# Keep Essential Files (Exceptions)
+# ============================================================================
+# Keep source C++ files
+!native/*.cpp
+!native/*.hpp
+!native/*.h
+!native/CMakeLists.txt
+!native/build_native.py
+
+# Keep Python type hints
+!py.typed
+
+# Keep test data
+!tests/fixtures/**
+!tests/data/**
+
+# Keep documentation sources
+!docs/**/*.md
+!mkdocs.yml
+
+# Keep packaging files
+!pyproject.toml
+!setup.py
+!setup.cfg
+!MANIFEST.in
+!README.md
+!LICENSE
+!CHANGELOG.md
+
+# ============================================================================
+# Project-Specific Excludes
+# ============================================================================
+# Build artifacts from packaging
+uhcr.egg-info/
+.eggs/
+*.egg
+*.egg-info/
+
+# Distribution packages (rebuild as needed)
+dist/
+build/
+
+# PyPI configuration (contains API tokens - NEVER commit)
+.pypirc
+~/.pypirc
+
+# Temporary files
+*.tmp
+*.temp
+*.bak

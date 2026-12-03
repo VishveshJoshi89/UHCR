@@ -119,12 +119,39 @@ def list_plugins(_args: Dict) -> Dict:
 
 @_tool("load_plugin")
 def load_plugin(args: Dict) -> Dict:
-    path_str = args.get("path", "")
-    path = Path(path_str)
+    import os
 
-    if not path.exists():
+    if os.environ.get("UHCR_ALLOW_MCP_PLUGINS", "0") != "1":
+        return {
+            "loaded": False,
+            "name": "",
+            "version": "",
+            "message": "Plugin loading via MCP is disabled by policy (set UHCR_ALLOW_MCP_PLUGINS=1 to enable)",
+        }
+
+    path_str = args.get("path", "")
+    if not path_str:
+        return {"loaded": False, "name": "", "version": "", "message": "Missing plugin path"}
+
+    path = Path(path_str).resolve()
+    if path.suffix != ".py" or not path.is_file():
         return {"loaded": False, "name": "", "version": "",
-                "message": f"File not found: {path_str}"}
+                "message": f"Invalid plugin file: {path_str}"}
+
+    # Restrict to approved plugin directories
+    env_dirs = os.environ.get("UHCR_PLUGIN_ALLOWLIST_DIRS", "")
+    if env_dirs:
+        allowed_dirs = [Path(d).resolve() for d in env_dirs.split(os.pathsep) if d.strip()]
+    else:
+        allowed_dirs = [(Path(__file__).resolve().parents[2] / "plugins").resolve()]
+
+    if not any(path.is_relative_to(d) for d in allowed_dirs):
+        return {
+            "loaded": False,
+            "name": "",
+            "version": "",
+            "message": f"Plugin path '{path_str}' is outside approved plugin directories",
+        }
 
     try:
         # Add parent to sys.path so relative imports work

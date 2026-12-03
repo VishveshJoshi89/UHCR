@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/vishvesh-joshi/projected/venv/lib/python3.14/site-packages/uhcr/native/build_hardware/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

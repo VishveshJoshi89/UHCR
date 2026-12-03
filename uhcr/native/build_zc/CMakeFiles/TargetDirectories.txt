@@ -1,0 +1,3 @@
+/home/vishvesh-joshi/projected/venv/lib/python3.14/site-packages/uhcr/native/build_zc/CMakeFiles/zero_copy.dir
+/home/vishvesh-joshi/projected/venv/lib/python3.14/site-packages/uhcr/native/build_zc/CMakeFiles/edit_cache.dir
+/home/vishvesh-joshi/projected/venv/lib/python3.14/site-packages/uhcr/native/build_zc/CMakeFiles/rebuild_cache.dir

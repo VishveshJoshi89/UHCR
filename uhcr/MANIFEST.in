@@ -1,0 +1,39 @@
+# UHCR 6.0 — Manifest for Package Distribution
+# Specifies additional files to include in source distribution
+
+# Documentation
+include README.md
+include LICENSE
+include CHANGELOG.md
+include UHCR-6.0-LAUNCH-READINESS.txt
+include DOCUMENTATION-GENERATION-PROMPT.txt
+include QUICK-START-CHECKLIST.txt
+include CLEANUP-SUMMARY.txt
+
+# Configuration
+include pyproject.toml
+include setup.py
+include MANIFEST.in
+include .gitignore
+
+# Type hints
+include py.typed
+
+# Native library source
+recursive-include native *.cpp *.hpp *.h
+include native/CMakeLists.txt
+include native/build_native.py
+
+# Tests
+recursive-include tests *.py
+recursive-include tests/fixtures *
+recursive-include tests/data *
+
+# Exclude compiled and build artifacts
+global-exclude *.pyc *.pyo *.pyd __pycache__ *.so *.dll *.dylib
+recursive-exclude native/build *
+recursive-exclude * .DS_Store .vscode .idea *.swp
+
+# Exclude documentation build artifacts
+recursive-exclude docs/_build *
+recursive-exclude site *

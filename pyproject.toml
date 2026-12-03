@@ -4,16 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "uhcr"
-version = "5.2.0"
+version = "6.0.0"
 description = "Universal Hardware-Aware Compute Runtime — Enterprise-grade modular execution stack with C++ safety checking"
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.10"
 authors = [
-    {name = "Vishvesh Joshi", email = "vishvesh.joshi@uhcr.dev"}
+    {name = "Vishvesh Joshi", email = "vishveshj8989@gmail.com"}
 ]
 maintainers = [
-    {name = "Vishvesh Joshi", email = "vishvesh.joshi@uhcr.dev"}
+    {name = "Vishvesh Joshi", email = "vishveshj8989@gmail.com"}
 ]
 keywords = [
     "compiler", "runtime", "hardware", "simd", "avx", "cuda", "jit", 

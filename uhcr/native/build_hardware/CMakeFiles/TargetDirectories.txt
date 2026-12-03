@@ -1,0 +1,7 @@
+/home/vishvesh-joshi/projected/venv/lib/python3.14/site-packages/uhcr/native/build_hardware/CMakeFiles/hardware_direct.dir
+/home/vishvesh-joshi/projected/venv/lib/python3.14/site-packages/uhcr/native/build_hardware/CMakeFiles/edit_cache.dir
+/home/vishvesh-joshi/projected/venv/lib/python3.14/site-packages/uhcr/native/build_hardware/CMakeFiles/rebuild_cache.dir
+/home/vishvesh-joshi/projected/venv/lib/python3.14/site-packages/uhcr/native/build_hardware/CMakeFiles/list_install_components.dir
+/home/vishvesh-joshi/projected/venv/lib/python3.14/site-packages/uhcr/native/build_hardware/CMakeFiles/install.dir
+/home/vishvesh-joshi/projected/venv/lib/python3.14/site-packages/uhcr/native/build_hardware/CMakeFiles/install/local.dir
+/home/vishvesh-joshi/projected/venv/lib/python3.14/site-packages/uhcr/native/build_hardware/CMakeFiles/install/strip.dir

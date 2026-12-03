@@ -131,19 +131,26 @@ public:
         return SafetyCheckResult();
     }
     
-    // Check signed multiplication overflow
+    // Check signed multiplication overflow without triggering signed overflow UB
     static SafetyCheckResult check_mul(int64_t a, int64_t b) {
         if (a == 0 || b == 0) return SafetyCheckResult();
-        
-        if (a == INT64_MIN || b == INT64_MIN) {
-            if (a != 1 && b != 1) {
-                return SafetyCheckResult(ViolationType::INTEGER_OVERFLOW,
-                                        "Integer overflow in multiplication");
+
+        bool overflow = false;
+        if (a > 0) {
+            if (b > 0) {
+                overflow = (a > INT64_MAX / b);
+            } else {
+                overflow = (b < INT64_MIN / a);
+            }
+        } else {
+            if (b > 0) {
+                overflow = (a < INT64_MIN / b);
+            } else {
+                overflow = (a != 0 && b < INT64_MAX / a);
             }
         }
-        
-        int64_t result = a * b;
-        if (result / a != b) {
+
+        if (overflow) {
             return SafetyCheckResult(ViolationType::INTEGER_OVERFLOW,
                                     "Integer overflow in multiplication: " +
                                     std::to_string(a) + " * " + std::to_string(b));
@@ -151,11 +158,15 @@ public:
         return SafetyCheckResult();
     }
     
-    // Check division by zero
+    // Check division by zero and INT64_MIN / -1 signed overflow
     static SafetyCheckResult check_div(int64_t a, int64_t b) {
         if (b == 0) {
             return SafetyCheckResult(ViolationType::DIVISION_BY_ZERO,
                                     "Division by zero: " + std::to_string(a) + " / 0");
+        }
+        if (a == INT64_MIN && b == -1) {
+            return SafetyCheckResult(ViolationType::INTEGER_OVERFLOW,
+                                    "Integer overflow in division: INT64_MIN / -1");
         }
         return SafetyCheckResult();
     }

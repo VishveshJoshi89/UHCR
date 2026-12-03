@@ -1,0 +1,1 @@
+/usr/bin/c++ -fPIC -O3 -DNDEBUG -shared -flto=auto -Wl,--dependency-file=CMakeFiles/hardware_direct.dir/link.d  -o hardware_direct.cpython-312-x86_64-linux-gnu.so CMakeFiles/hardware_direct.dir/hardware_direct.cpp.o CMakeFiles/hardware_direct.dir/gpu_vulkan_detect.cpp.o CMakeFiles/hardware_direct.dir/hardware_direct_binding.cpp.o  /usr/lib/x86_64-linux-gnu/libvulkan.so

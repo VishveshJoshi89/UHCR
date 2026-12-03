@@ -283,6 +283,11 @@ Thumbs.db
 htmlcov/
 .coverage
 
+# Docs publishing & tests
+docs/
+tests/
+
+
 # Business Intelligence projects
 *.rdl.data
 *.bim.layout
@@ -399,3 +404,7 @@ Thumbs.db
 .pytest_cache/
 htmlcov/
 .coverage
+
+# Docs publishing & tests
+docs/
+tests/
