@@ -1,9 +1,9 @@
 # UHCR — Universal Hardware-Aware Compute Runtime
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)](https://www.python.org/)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE.txt)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![PyPI version](https://img.shields.io/pypi/v/uhcr)](https://pypi.org/project/uhcr/)
-[![Documentation](https://img.shields.io/badge/docs-uhcr--docs.vercel.app-purple)](https://uhcr-docs.vercel.app/)
+[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-purple)](https://vishveshjoshi89.github.io/UHCR-DOCS/)
 
 **UHCR integrates with your existing Python stack and optimizes performance automatically based on your actual hardware — no rewrites, no migration, zero config.**
 
@@ -184,7 +184,7 @@ AI agents (Claude, Cursor, Kiro) can then call:
 - `list_backends` — available backends and priorities
 - `optimize_ir` — run IR optimization pipeline
 
-See the [MCP Integration Guide](https://uhcr-docs.vercel.app/#/docs/mcp-integration) for config examples.
+See the [MCP Integration Guide](https://vishveshjoshi89.github.io/UHCR-DOCS/#/docs/mcp-integration) for config examples.
 
 ---
 
@@ -247,7 +247,7 @@ UHCR targets multiple ISAs from a single codebase:
 - CUDA — via CUDA backend
 - Generic — fallback for any hardware
 
-See [Multi-ISA Guide](https://uhcr-docs.vercel.app/#/docs/multi-isa).
+See [Multi-ISA Guide](https://vishveshjoshi89.github.io/UHCR-DOCS/#/docs/multi-isa).
 
 ---
 
@@ -255,14 +255,14 @@ See [Multi-ISA Guide](https://uhcr-docs.vercel.app/#/docs/multi-isa).
 
 | Resource | Link |
 |---|---|
-| Full Docs | https://uhcr-docs.vercel.app |
-| Quick Start | https://uhcr-docs.vercel.app/#/docs/quickstart |
-| Plugin Guide | https://uhcr-docs.vercel.app/#/docs/plugin-guide |
-| MCP Integration | https://uhcr-docs.vercel.app/#/docs/mcp-integration |
-| Benchmarks | https://uhcr-docs.vercel.app/#/docs/benchmarks |
-| Safety Guide | https://uhcr-docs.vercel.app/#/docs/safety |
-| API Reference | https://uhcr-docs.vercel.app/#/docs/api-reference |
-| CLI Reference | https://uhcr-docs.vercel.app/#/docs/cli |
+| Full Docs | https://vishveshjoshi89.github.io/UHCR-DOCS |
+| Quick Start | https://vishveshjoshi89.github.io/UHCR-DOCS/#/docs/quickstart |
+| Plugin Guide | https://vishveshjoshi89.github.io/UHCR-DOCS/#/docs/plugin-guide |
+| MCP Integration | https://vishveshjoshi89.github.io/UHCR-DOCS/#/docs/mcp-integration |
+| Benchmarks | https://vishveshjoshi89.github.io/UHCR-DOCS/#/docs/benchmarks |
+| Safety Guide | https://vishveshjoshi89.github.io/UHCR-DOCS/#/docs/safety |
+| API Reference | https://vishveshjoshi89.github.io/UHCR-DOCS/#/docs/api-reference |
+| CLI Reference | https://vishveshjoshi89.github.io/UHCR-DOCS/#/docs/cli |
 | Changelog | CHANGELOG.md |
 
 ---
@@ -291,6 +291,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 - **PyPI** — https://pypi.org/project/uhcr/
 - **Repository** — https://github.com/VishveshJoshi89/UHCR
-- **Documentation** — https://uhcr-docs.vercel.app
+- **Documentation** — https://vishveshjoshi89.github.io/UHCR-DOCS
 - **Issues** — https://github.com/VishveshJoshi89/UHCR/issues
 - **Changelog** — https://github.com/VishveshJoshi89/UHCR/blob/main/CHANGELOG.md

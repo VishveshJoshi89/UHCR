@@ -163,7 +163,18 @@ class Tensor:
                 return result
             except ImportError as exc:
                 if backend == "blas":
-                    raise
+                    # User explicitly requested BLAS, ask if they want to install NumPy
+                    import sys
+                    if sys.stdin.isatty():
+                        try:
+                            response = input("\nNumPy is required for BLAS backend but not installed.\nWould you like to install it? (y/n): ").strip().lower()
+                            if response in ('y', 'yes'):
+                                print("Please run: pip install numpy")
+                                raise ImportError("NumPy required for BLAS backend. Install with: pip install numpy")
+                        except (EOFError, KeyboardInterrupt):
+                            pass
+                    # User declined or non-interactive, raise original error
+                    raise ImportError(f"NumPy required for backend='blas'. Install with: pip install numpy") from exc
                 fallback_reason = f"numpy_unavailable: {exc}"
 
         # Create output tensor and dispatch to native UHCR ops pipeline
