@@ -1,3 +1,5 @@
+ <div align="center">
+
 # UHCR
 ### Universal Hardware-Aware Compute Runtime
 
@@ -696,6 +698,8 @@ UHCR is distributed under the **Apache License 2.0**.
 See the [LICENSE](LICENSE) file for details.
 
 ---
+
+<div align="center">
 
 ### Built for hardware-aware computing.
 
