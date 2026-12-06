@@ -16,7 +16,7 @@ except ImportError:
         tomli = None
 
 # Version information
-UHCR_VERSION = "v5.0.0"
+UHCR_VERSION = "v6.0.0"
 
 
 def _load_config(config_path: Optional[str] = None) -> Dict[str, Any]:
@@ -606,6 +606,20 @@ the original source code and UHCR license (Apache 2.0).
         
         # Create README for the compiled module
         readme_file = os.path.join(output_dir, "README.md")
+        target_hw = metadata.get('target_hardware')
+        if isinstance(target_hw, dict):
+            hw_lines = []
+            if 'cpu_brand' in target_hw:
+                hw_lines.append(f"- **CPU:** {target_hw.get('cpu_brand', 'Unknown')}")
+            if 'cpu_features' in target_hw:
+                hw_lines.append(f"- **Features:** {', '.join(target_hw.get('cpu_features', [])[:5])}")
+            hw_lines.append(f"- **Fingerprint:** `{target_hw.get('fingerprint', 'N/A')}`")
+            hw_section = "\n".join(hw_lines)
+        elif target_hw is not None:
+            hw_section = f"- **Target Hardware:** {target_hw}"
+        else:
+            hw_section = ""
+
         with open(readme_file, 'w') as f:
             f.write(f"""# UHCR Compiled Module: {os.path.basename(args.script)}
 
@@ -622,9 +636,7 @@ the original source code and UHCR license (Apache 2.0).
 ## Hardware Optimization
 
 This module was optimized for:
-{f"- **CPU:** {metadata['target_hardware'].get('cpu_brand', 'Unknown')}" if 'target_hardware' in metadata and 'cpu_brand' in metadata['target_hardware'] else ""}
-{f"- **Features:** {', '.join(metadata['target_hardware'].get('cpu_features', [])[:5])}" if 'target_hardware' in metadata and 'cpu_features' in metadata['target_hardware'] else ""}
-{f"- **Fingerprint:** `{metadata['target_hardware'].get('fingerprint', 'N/A')}`" if 'target_hardware' in metadata else ""}
+{hw_section}
 
 ## Running
 

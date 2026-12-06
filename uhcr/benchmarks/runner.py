@@ -6,7 +6,7 @@ Run: python -m uhcr.benchmarks.runner to execute all benchmarks and print result
 import ctypes
 import time
 import platform
-from typing import Callable, List, Tuple
+from typing import Callable, List, Optional, Tuple
 
 import uhcr
 from uhcr.compiler.ir import Type
@@ -31,7 +31,7 @@ def _time_fn(fn: Callable, args: tuple, warmup: int = 3, iterations: int = 100) 
     return times[len(times) // 2]  # median
 
 
-def benchmark_scalar_add(sizes: List[int] = None) -> List[dict]:
+def benchmark_scalar_add(sizes: Optional[List[int]] = None) -> List[dict]:
     """Benchmark scalar integer addition (native JIT vs Python)."""
     if sizes is None:
         sizes = [1]
@@ -68,7 +68,7 @@ def benchmark_scalar_add(sizes: List[int] = None) -> List[dict]:
     return results
 
 
-def benchmark_vector_add(sizes: List[int] = None) -> List[dict]:
+def benchmark_vector_add(sizes: Optional[List[int]] = None) -> List[dict]:
     """Benchmark vector addition at different sizes."""
     if sizes is None:
         sizes = [8, 64, 256, 1024, 4096]
@@ -122,7 +122,7 @@ def benchmark_vector_add(sizes: List[int] = None) -> List[dict]:
     return results
 
 
-def benchmark_matmul(sizes: List[int] = None) -> List[dict]:
+def benchmark_matmul(sizes: Optional[List[int]] = None) -> List[dict]:
     """Benchmark matrix multiplication at different sizes."""
     if sizes is None:
         sizes = [2, 4, 8, 16, 32]

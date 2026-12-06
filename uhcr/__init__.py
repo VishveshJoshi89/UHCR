@@ -18,7 +18,7 @@ Usage:
     c = a.matmul(b)  # Dispatches to best available backend (AVX2, CUDA, etc.)
 """
 
-__version__ = "v1"
+__version__ = "6.0.0"
 __author__ = "Vishvesh Joshi"
 
 _runtime_instance = None

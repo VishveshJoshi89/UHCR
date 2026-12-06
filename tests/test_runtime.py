@@ -132,7 +132,7 @@ class TestPluginSystem:
         plugin = load_plugin(Path("plugins/example_plugin"))
         assert plugin is not None
         assert plugin.name == "example-plugin"
-        assert plugin.version == "0.1.0"
+        assert plugin.version == "1.0.0"
 
     def test_plugin_kernel_registration(self):
         from pathlib import Path

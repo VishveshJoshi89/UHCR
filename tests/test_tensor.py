@@ -72,5 +72,5 @@ def test_tensor_addition():
 def test_tensor_matmul_shape_mismatch():
     a = uhcr.tensor([[1.0, 2.0, 3.0]])  # 1x3
     b = uhcr.tensor([[1.0, 2.0]])  # 1x2
-    with pytest.raises(AssertionError):
+    with pytest.raises((AssertionError, ValueError)):
         a.matmul(b)

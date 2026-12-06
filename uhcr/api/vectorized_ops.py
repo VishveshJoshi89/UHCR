@@ -38,31 +38,23 @@ def compile_vectorized_add(size: int) -> Callable:
     done = func.create_block("done")
     
     builder.set_block(entry)
-    
-    # Process in chunks of 32 elements (4 AVX2 vectors) for better pipelining
-    chunk_size = 32
-    num_chunks = size // chunk_size
-    
+    builder.jmp(vector_loop)
+
+    # Process in 8-float AVX2 vectors
+    vec_end = (size // 8) * 8
+
     # Vector processing loop (8 floats at a time)
     builder.set_block(vector_loop)
-    for chunk in range(num_chunks):
-        base_idx = chunk * chunk_size
-        # Unroll 4 AVX2 operations per chunk
-        for vec_offset in range(0, chunk_size, 8):
-            idx = base_idx + vec_offset
-            if idx + 8 <= size:
-                # Load 8 floats from a and b
-                va = builder.vload(func.arguments[0], idx, Type.V8F32)
-                vb = builder.vload(func.arguments[1], idx, Type.V8F32)
-                # Add vectors
-                vc = builder.vadd(va, vb)
-                # Store result
-                builder.vstore(vc, func.arguments[2], idx)
-    
+    for idx in range(0, vec_end, 8):
+        va = builder.vload(func.arguments[0], idx, Type.V8F32)
+        vb = builder.vload(func.arguments[1], idx, Type.V8F32)
+        vc = builder.vadd(va, vb)
+        builder.vstore(vc, func.arguments[2], idx)
+    builder.jmp(scalar_loop)
+
     # Handle remaining elements (scalar)
     builder.set_block(scalar_loop)
-    remaining_start = num_chunks * chunk_size
-    for i in range(remaining_start, size):
+    for i in range(vec_end, size):
         a_val = builder.load(func.arguments[0], i, Type.F32)
         b_val = builder.load(func.arguments[1], i, Type.F32)
         c_val = builder.add(a_val, b_val)

@@ -31,7 +31,7 @@ class TestLoopIRConstruction:
         cond = builder.cmp("lt", func.arguments[0], 10)
         
         # Create loop instruction
-        loop_inst = builder.loop(cond, body, exit_block)
+        loop_inst = builder.loop_with_cond(cond, body, exit_block)
         
         assert loop_inst.opcode == Opcode.LOOP
         assert loop_inst.type == Type.VOID
@@ -151,7 +151,7 @@ class TestLoopIRConstruction:
         # Header block: check condition
         builder.set_block(header)
         cond = builder.cmp("lt", func.arguments[0], 10)
-        loop_inst = builder.loop(cond, body, exit_block)
+        loop_inst = builder.loop_with_cond(cond, body, exit_block)
         
         # Body block: increment and continue
         builder.set_block(body)
